@@ -1,13 +1,6 @@
 import Link from "next/link";
+import { formatPrice } from "@/lib/format";
 import type { ProductItem } from "@/types/product";
-
-function formatPrice(amount: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 export default function ProductCard({ product }: { product: ProductItem }) {
   const imageUrl = product.images[0];

@@ -304,3 +304,34 @@ export function querySampleProducts(
     totalPages,
   };
 }
+
+export function getSampleProductById(id: string): ProductItem | undefined {
+  return sampleProducts.find(
+    (product) => product._id === id && product.isActive
+  );
+}
+
+export function getRelatedSampleProducts(
+  product: ProductItem,
+  limit = 3
+): ProductItem[] {
+  const sameCategory = sampleProducts.filter(
+    (item) =>
+      item.isActive &&
+      item._id !== product._id &&
+      item.category === product.category
+  );
+
+  if (sameCategory.length >= limit) {
+    return sameCategory.slice(0, limit);
+  }
+
+  const others = sampleProducts.filter(
+    (item) =>
+      item.isActive &&
+      item._id !== product._id &&
+      item.category !== product.category
+  );
+
+  return [...sameCategory, ...others].slice(0, limit);
+}
