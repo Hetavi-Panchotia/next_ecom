@@ -21,3 +21,27 @@ export interface ProductItem {
   createdAt?: string;
 }
 
+export type ProductSortOption =
+  | "newest"
+  | "price-asc"
+  | "price-desc"
+  | "rating";
+
+export interface ProductQueryFilters {
+  search?: string;
+  category?: string;
+  subCategory?: string;
+  brand?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: ProductSortOption;
+  page?: number;
+  limit?: number;
+}
+
+export interface ProductQueryResult {
+  products: ProductItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
