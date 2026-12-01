@@ -1,5 +1,38 @@
 import type { ProductItem } from "@/types/product";
 
+export type ProductSortOption =
+  | "newest"
+  | "price-asc"
+  | "price-desc"
+  | "rating";
+
+export interface ProductQueryFilters {
+  search?: string;
+  category?: string;
+  subCategory?: string;
+  brand?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: ProductSortOption;
+  page?: number;
+  limit?: number;
+}
+
+export interface ProductQueryResult {
+  products: ProductItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export function slugifyValue(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 // Temporary frontend sample data until MongoDB models & product service are wired.
 export const sampleProducts: ProductItem[] = [
   {
@@ -174,3 +207,100 @@ export const storeCategories = [
   },
 ];
 
+export function getSampleFilterOptions() {
+  const activeProducts = sampleProducts.filter((product) => product.isActive);
+  const categories = Array.from(
+    new Set(activeProducts.map((product) => product.category))
+  ).sort();
+  const subCategories = Array.from(
+    new Set(activeProducts.map((product) => product.subCategory))
+  ).sort();
+  const brands = Array.from(
+    new Set(activeProducts.map((product) => product.brand))
+  ).sort();
+
+  return { categories, subCategories, brands };
+}
+
+export function querySampleProducts(
+  filters: ProductQueryFilters
+): ProductQueryResult {
+  const search = filters.search?.trim().toLowerCase() ?? "";
+  const category = filters.category ? slugifyValue(filters.category) : "";
+  const subCategory = filters.subCategory
+    ? slugifyValue(filters.subCategory)
+    : "";
+  const brand = filters.brand ? slugifyValue(filters.brand) : "";
+  const minPrice =
+    typeof filters.minPrice === "number" && !Number.isNaN(filters.minPrice)
+      ? filters.minPrice
+      : undefined;
+  const maxPrice =
+    typeof filters.maxPrice === "number" && !Number.isNaN(filters.maxPrice)
+      ? filters.maxPrice
+      : undefined;
+
+  const filtered = sampleProducts.filter((product) => {
+    if (!product.isActive) return false;
+
+    if (search) {
+      const haystack = `${product.name} ${product.description} ${product.brand} ${product.category} ${product.subCategory}`.toLowerCase();
+      if (!haystack.includes(search)) return false;
+    }
+
+    if (category && slugifyValue(product.category) !== category) {
+      return false;
+    }
+
+    if (subCategory && slugifyValue(product.subCategory) !== subCategory) {
+      return false;
+    }
+
+    if (brand && slugifyValue(product.brand) !== brand) {
+      return false;
+    }
+
+    if (minPrice !== undefined && product.price < minPrice) {
+      return false;
+    }
+
+    if (maxPrice !== undefined && product.price > maxPrice) {
+      return false;
+    }
+
+    return true;
+  });
+
+  const sorted = [...filtered];
+  switch (filters.sort) {
+    case "price-asc":
+      sorted.sort((a, b) => a.price - b.price);
+      break;
+    case "price-desc":
+      sorted.sort((a, b) => b.price - a.price);
+      break;
+    case "rating":
+      sorted.sort((a, b) => b.rating - a.rating);
+      break;
+    case "newest":
+    default:
+      sorted.sort((a, b) =>
+        (b.createdAt ?? "").localeCompare(a.createdAt ?? "")
+      );
+      break;
+  }
+
+  const limit = filters.limit && filters.limit > 0 ? filters.limit : 6;
+  const total = sorted.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const requestedPage = filters.page && filters.page > 0 ? filters.page : 1;
+  const page = Math.min(requestedPage, totalPages);
+  const start = (page - 1) * limit;
+
+  return {
+    products: sorted.slice(start, start + limit),
+    total,
+    page,
+    totalPages,
+  };
+}
